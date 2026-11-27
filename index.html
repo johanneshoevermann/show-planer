@@ -177,6 +177,9 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
       <label class="f" for="eKOrt">Ort</label><input id="eKOrt">
       <label class="f" for="eKVor">Beginn normal: Minuten vor der Show</label><input id="eKVor" type="number" inputmode="numeric" min="0" step="5">
       <label class="f" for="eKDauer">Dauer der Show in Minuten</label><input id="eKDauer" type="number" inputmode="numeric" min="0" step="5">
+      <p class="hinweis">Der Eintrag beginnt beim frühen Dienstbeginn (falls gewählt), sonst zur Showzeit, und endet „Dauer“ Minuten nach Showbeginn.</p>
+      <label class="f" for="eKKal">Google-Kalender-ID (optional, für eigene Farbe)</label><input id="eKKal" autocapitalize="off" placeholder="…@group.calendar.google.com">
+      <p class="hinweis">Leg in Google Kalender einen eigenen Kalender mit der gewünschten Farbe an und trage hier seine ID ein (Kalender-Einstellungen → „Kalender integrieren“ → Kalender-ID). Dann landen die Termine direkt dort. Leer lassen = Hauptkalender.</p>
     </section>
     <section class="card">
       <h2>Sichern</h2>
@@ -207,7 +210,7 @@ const STD={
   zeile:'– {instrument}{wochentag}, {datum}, Show um {uhrzeit} Uhr{zusatz}',
   zusatz:' (inkl. {name} um {beginn} Uhr)',
   fName:'Einsingen',fMin:90,
-  kTitel:'Show',kOrt:'',kVor:0,kDauer:170
+  kTitel:'Show',kOrt:'',kVor:0,kDauer:180,kKal:''
 };
 const lade=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const speichere=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -215,6 +218,7 @@ let E=Object.assign({},JSON.parse(JSON.stringify(STD)),lade('sp_einst',{}));
 let entwurf=lade('sp_entwurf',{sel:[],empf:null});
 if(!entwurf.chef||typeof entwurf.chef!=='object')entwurf.chef={};
 if(!Array.isArray(E.instr)||!E.instr.length)E.instr=STD.instr.map(x=>({...x}));
+if(E.kDauer===170)E.kDauer=180;
 let plan={vorstellungen:{},vollstaendigBis:'',stand:''};
 const heute=new Date();heute.setHours(0,0,0,0);
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -327,6 +331,7 @@ const gcal=s=>{const[y,m,d]=s.d.split('-'),f=x=>x.replace(':','')+'00';
   const st=x=>`${iso(x).replace(/-/g,'')}T${String(x.getHours()).padStart(2,'0')}${String(x.getMinutes()).padStart(2,'0')}00`;
   const p=new URLSearchParams({action:'TEMPLATE',text:[E.kTitel,instrVon(s).kurz].filter(Boolean).join(' ')+(istFrueh(s)?` (${E.fName})`:''),dates:`${st(sd)}/${st(ed)}`,ctz:'Europe/Berlin',details:`${instrName(s)} · Show ${s.t} Uhr`+(istFrueh(s)?`, Dienstbeginn ${minus(s.t,vor)} Uhr`:'')});
   if(E.kOrt)p.set('location',E.kOrt);
+  if((E.kKal||'').trim())p.set('src',E.kKal.trim());
   return'https://calendar.google.com/calendar/render?'+p.toString()};
 function renderKalLinks(){
   $('kalLinks').innerHTML=entwurf.sel.length?entwurf.sel.map(s=>{const d=vonIso(s.d),vor=istFrueh(s)?(Number(E.fMin)||0):(Number(E.kVor)||0);
@@ -363,7 +368,7 @@ $('kopAdr').onclick=()=>{const m=mailDaten();kopiere(['An: '+m.an.map(e=>e.email
 if(window.self!==window.top)$('sandboxHinweis').hidden=false;
 
 /* Einstellungen */
-const FELDER={eAbs:'absender',eBetr:'betreff',eText:'text',eZeile:'zeile',eZus:'zusatz',eFName:'fName',eFMin:'fMin',eKTitel:'kTitel',eKOrt:'kOrt',eKVor:'kVor',eKDauer:'kDauer'};
+const FELDER={eAbs:'absender',eBetr:'betreff',eText:'text',eZeile:'zeile',eZus:'zusatz',eFName:'fName',eFMin:'fMin',eKTitel:'kTitel',eKOrt:'kOrt',eKVor:'kVor',eKDauer:'kDauer',eKKal:'kKal'};
 function renderEinst(){
   for(const[id,k]of Object.entries(FELDER))$(id).value=E[k];
   $('instListe').innerHTML=E.instr.map((x,i)=>`<div class="inst">
