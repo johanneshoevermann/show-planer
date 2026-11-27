@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Show-Planer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#8c1c2b">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Show-Planer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, praktisch, wie ein gut gemachtes Werkzeug hinter der Bühne
+   IDEA: ein Dienstzettel am schwarzen Brett: Tage, Zeiten, Unterschrift
+   PICTURE: das Werkzeug selbst: Monatskalender mit Show-Markierungen oben
+   COLOUR and TYPE: Vorhangrot als Kopfband, Papierweiß, Tinte, Blau als Auswahl; Barlow Condensed + Inter
+   LAYOUT: eine Spalte bis 560px, Karten untereinander, große Tippflächen */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f2ec,#14100f);--card:light-dark(#fffdf9,#1f1a18);--ink:light-dark(#1b1614,#f3ece6);
+--mute:light-dark(#6f645d,#a89c93);--line:light-dark(#e4dbd1,#342c28);
+--red:#8c1c2b;--redink:light-dark(#8c1c2b,#f08a96);--blue:light-dark(#2448c8,#7f9cff);--blueb:light-dark(#e6ecff,#1d2547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:12px}
+h1{font:700 32px/1.05 'Barlow Condensed',sans-serif;margin:0;flex:1;letter-spacing:.01em}
+h2{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:0 0 10px}
+main{max-width:560px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+button,.btn{font:600 15px/1 Inter,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.ghost{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+.monat{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.monat strong{font:700 24px/1 'Barlow Condensed',sans-serif}
+.monat button{width:44px;padding:0;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.wd{font-size:13px;color:var(--mute);padding:2px 0}
+.tag{min-height:54px;border-radius:10px;border:1px solid transparent;background:none;padding:4px 0;flex-direction:column;gap:3px;font-weight:500;font-size:16px}
+.tag.leer{color:var(--mute);opacity:.55}.tag.vorbei{opacity:.35}
+.tag.heute{border-color:var(--line)}
+.tag.aktiv{border-color:var(--blue);background:var(--blueb)}
+.tag.hat-auswahl::after{content:"";position:absolute}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--redink)}
+.dots i.vs{background:none;border:1px solid var(--mute)}
+.dots i.ok{background:var(--blue)}
+.tagkopf{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.hinweis{font-size:13px;color:var(--mute);margin:4px 0 0}
+.zeiten{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.zeit{font:700 22px/1 'Barlow Condensed',sans-serif;min-width:84px;min-height:52px}
+.zeit.an{background:var(--blue);border-color:var(--blue);color:#fff}
+.zeit.vs{border-style:dashed}
+.extra{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,textarea,select{font:16px/1.4 Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+input[type=time]{width:auto}
+textarea{min-height:270px;resize:vertical}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .gross{font:700 22px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
+.row .fill{flex:1}
+.klein{font-size:13px;color:var(--mute)}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px}
+.switch input{appearance:none;width:44px;height:26px;min-height:0;padding:0;border-radius:13px;background:var(--line);border:0;position:relative;flex:none;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--blue)}.switch input:checked::after{left:21px}
+.x{width:44px;padding:0;font-size:20px;color:var(--mute)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--blue);flex:none}
+.aktionen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.aktionen .primary{grid-column:1/-1;min-height:52px;font-size:17px}
+.leerstate{color:var(--mute);font-size:15px;margin:0}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+.empf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.empf .voll{grid-column:1/-1}
+#einst{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:10;display:none}
+#einst.offen{display:block}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.zeig{opacity:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:6px 0 2px}
+.seg button{border:0;border-radius:0;min-width:56px;font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.an{background:var(--blue);color:#fff}
+.inst{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Show-Planer</h1>
+  <button class="ghost" id="btnEinst" aria-label="Einstellungen">Einstellungen</button>
+</header>
+<main>
+  <section class="card" aria-label="Kalender">
+    <div class="monat">
+      <button id="vor" aria-label="Vorheriger Monat">‹</button>
+      <strong id="monatName"></strong>
+      <button id="nach" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="grid" id="kal"></div>
+    <p class="hinweis" id="stand"></p>
+  </section>
+
+  <section class="card" id="tagKarte" aria-live="polite"></section>
+
+  <section class="card">
+    <h2>Zusagen</h2>
+    <div id="auswahl"></div>
+  </section>
+
+  <section class="card">
+    <h2>Empfänger</h2>
+    <div id="empfaenger"></div>
+  </section>
+
+  <section class="card">
+    <h2>Mail</h2>
+    <label class="f" for="betreff">Betreff</label>
+    <input id="betreff">
+    <label class="f" for="text">Text</label>
+    <textarea id="text"></textarea>
+    <p class="hinweis" id="textHinweis">Text wird automatisch erzeugt. Du kannst ihn vor dem Senden noch ändern.</p>
+    <div class="aktionen">
+      <a class="btn primary" id="mailBtn" href="#">Mail öffnen</a>
+      <button id="kopText">Text kopieren</button>
+      <button id="kopAdr">Adressen kopieren</button>
+    </div>
+    <p class="hinweis" id="sandboxHinweis" hidden>In dieser Testansicht kann sich die Mail-App eventuell nicht öffnen. Auf dem iPhone über das Home-Bildschirm-Icon klappt es.</p>
+  </section>
+
+  <section class="card">
+    <h2>Kalender</h2>
+    <div id="kalLinks"></div>
+  </section>
+</main>
+
+<div id="einst" role="dialog" aria-modal="true" aria-label="Einstellungen">
+  <header>
+    <h1>Einstellungen</h1>
+    <button class="ghost" id="btnFertig">Fertig</button>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Instrumente</h2>
+      <p class="hinweis">Kürzel für die Auswahl, ausgeschriebener Name für Mail und Kalender (ohne Namen steht das Kürzel). Pro Instrument die zuständige vorgesetzte Person: Sie wird automatisch als Empfänger eingesetzt, je nachdem welches Instrument du auswählst.</p>
+      <div id="instListe"></div>
+      <button id="instNeu">+ Instrument hinzufügen</button>
+    </section>
+    <section class="card">
+      <h2>Weitere Empfänger</h2>
+      <p class="hinweis">Die vorgesetzte Person je Instrument stellst du oben bei „Instrumente“ ein. Hier stehen alle, die unabhängig vom Instrument dazukommen können. „An“ bekommt die Mail direkt, „CC“ in Kopie. „Vorausgewählt“ ist bei jeder neuen Zusage schon angehakt.</p>
+      <div id="empfListe"></div>
+      <button id="empfNeu">+ Empfänger hinzufügen</button>
+    </section>
+    <section class="card">
+      <h2>Mail-Vorlage</h2>
+      <label class="f" for="eAbs">Dein Name (für {absender})</label><input id="eAbs">
+      <label class="f" for="eBetr">Betreff</label><input id="eBetr">
+      <label class="f" for="eText">Text</label><textarea id="eText"></textarea>
+      <label class="f" for="eZeile">Zeile pro Termin (für {termine})</label><input id="eZeile">
+      <label class="f" for="eZus">Zusatz bei frühem Dienstbeginn (für {zusatz})</label><input id="eZus">
+      <p class="hinweis">Platzhalter im Text: {folgende} („folgenden Termin“ bzw. „folgende Termine“) {termine} {absender} {fuer} („ für“ + Instrument, wenn alle Termine dasselbe Instrument haben) {anrede} (Vorname bei einem Empfänger, sonst „zusammen“) {daten} · in der Zeile: {instrument} (nur bei gemischten Instrumenten) {wochentag} {datum} {uhrzeit} {zusatz} · im Zusatz: {name} {beginn}</p>
+      <button id="vorlageReset" style="margin-top:10px">Vorlage zurücksetzen</button>
+    </section>
+    <section class="card">
+      <h2>Früher Dienstbeginn</h2>
+      <label class="f" for="eFName">Bezeichnung</label><input id="eFName">
+      <label class="f" for="eFMin">Minuten vor der Show</label><input id="eFMin" type="number" inputmode="numeric" min="0" step="5">
+    </section>
+    <section class="card">
+      <h2>Kalendereintrag</h2>
+      <label class="f" for="eKTitel">Titel</label><input id="eKTitel">
+      <label class="f" for="eKOrt">Ort</label><input id="eKOrt">
+      <label class="f" for="eKVor">Beginn normal: Minuten vor der Show</label><input id="eKVor" type="number" inputmode="numeric" min="0" step="5">
+      <label class="f" for="eKDauer">Dauer der Show in Minuten</label><input id="eKDauer" type="number" inputmode="numeric" min="0" step="5">
+    </section>
+    <section class="card">
+      <h2>Sichern</h2>
+      <p class="hinweis">Deine Einstellungen liegen nur auf diesem Gerät. Kopiere sie dir als Sicherung, z. B. in eine Notiz.</p>
+      <div class="aktionen"><button id="exp">Einstellungen kopieren</button><button id="impBtn">Einfügen &amp; laden</button></div>
+      <label class="f" for="imp">Gesicherte Einstellungen hier einfügen</label><textarea id="imp" style="min-height:90px"></textarea>
+    </section>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WTL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MUSTER={0:['14:00','18:30'],1:[],2:['18:30'],3:['18:30'],4:['20:00'],5:['20:00'],6:['15:00','20:00']};
+const STD={
+  empf:[
+    {name:'Empfänger 2',email:'empfaenger2@example.com',feld:'an',vor:false},
+    {name:'Empfänger 3',email:'empfaenger3@example.com',feld:'an',vor:false}],
+  instr:[{kurz:'K2',lang:'',frueh:true,chefName:'Empfänger A',chefEmail:'empfaenger-a@example.com'},{kurz:'K3',lang:'',frueh:false,chefName:'Empfänger B',chefEmail:'empfaenger-b@example.com'}],
+  absender:'Dein Name',
+  betreff:'Zusage {daten}',
+  text:'Hallo {anrede},\n\nhiermit bestätige ich {folgende}{fuer}:\n{termine}\n\nLiebe Grüße\n{absender}',
+  zeile:'– {instrument}{wochentag}, {datum}, Show um {uhrzeit} Uhr{zusatz}',
+  zusatz:' (inkl. {name} um {beginn} Uhr)',
+  fName:'Einsingen',fMin:90,
+  kTitel:'Show',kOrt:'',kVor:0,kDauer:170
+};
+const lade=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const speichere=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let E=Object.assign({},JSON.parse(JSON.stringify(STD)),lade('sp_einst',{}));
+let entwurf=lade('sp_entwurf',{sel:[],empf:null});
+if(!entwurf.chef||typeof entwurf.chef!=='object')entwurf.chef={};
+if(!Array.isArray(E.instr)||!E.instr.length)E.instr=STD.instr.map(x=>({...x}));
+let plan={vorstellungen:{},vollstaendigBis:'',stand:''};
+const heute=new Date();heute.setHours(0,0,0,0);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const vonIso=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+let ansicht=new Date(heute.getFullYear(),heute.getMonth(),1);
+let tagGew=iso(heute);
+let textManuell=false;
+
+function zeitenFuer(ds){
+  if(plan.vorstellungen[ds])return{z:plan.vorstellungen[ds],vs:false};
+  if(plan.vollstaendigBis&&ds<=plan.vollstaendigBis)return{z:[],vs:false};
+  return{z:MUSTER[vonIso(ds).getDay()],vs:true};
+}
+const minus=(t,m)=>{const[h,mi]=t.split(':').map(Number);let x=h*60+mi-m;x=(x+1440)%1440;return`${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`};
+const instrVon=s=>E.instr.find(x=>x.kurz===s.instr)||E.instr[0]||{kurz:'',lang:''};
+const instrName=s=>{const x=instrVon(s);return(x.lang||'').trim()||x.kurz};
+const darfFrueh=s=>{const x=instrVon(s);if(typeof x.frueh==='boolean')return x.frueh;const st=STD.instr.find(y=>y.kurz===x.kurz);return st?st.frueh:true};
+const istFrueh=s=>!!s.frueh&&darfFrueh(s);
+const neuesInstr=()=>{const l=entwurf.sel.at(-1);return l&&E.instr.some(x=>x.kurz===l.instr)?l.instr:(E.instr[0]?.kurz||'')};
+const istGew=(d,t)=>entwurf.sel.some(s=>s.d===d&&s.t===t);
+const sortSel=()=>entwurf.sel.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
+const sichereEntwurf=()=>speichere('sp_entwurf',entwurf);
+function chefs(){
+  const ks=entwurf.sel.length?[...new Set(entwurf.sel.map(s=>instrVon(s).kurz))]:[neuesInstr()];
+  return E.instr.filter(x=>ks.includes(x.kurz)).map(x=>({kurz:x.kurz,name:x.chefName||'',email:x.chefEmail||'',feld:'an',an:entwurf.chef[x.kurz]!==false}));
+}
+function empfAuswahl(){
+  if(!entwurf.empf||entwurf.empf.length!==E.empf.length)entwurf.empf=E.empf.map(e=>!!e.vor);
+  return entwurf.empf;
+}
+
+function renderKal(){
+  $('monatName').textContent=`${MON[ansicht.getMonth()]} ${ansicht.getFullYear()}`;
+  let h=['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('');
+  const start=(ansicht.getDay()+6)%7;
+  for(let i=0;i<start;i++)h+='<div></div>';
+  const tage=new Date(ansicht.getFullYear(),ansicht.getMonth()+1,0).getDate();
+  for(let n=1;n<=tage;n++){
+    const d=new Date(ansicht.getFullYear(),ansicht.getMonth(),n),ds=iso(d),{z,vs}=zeitenFuer(ds);
+    const cls=['tag'];if(!z.length)cls.push('leer');if(d<heute)cls.push('vorbei');if(ds===iso(heute))cls.push('heute');if(ds===tagGew)cls.push('aktiv');
+    const dots=z.map(t=>`<i class="${istGew(ds,t)?'ok':vs?'vs':''}"></i>`).join('');
+    const extra=entwurf.sel.filter(s=>s.d===ds&&!z.includes(s.t)).map(()=>'<i class="ok"></i>').join('');
+    h+=`<button class="${cls.join(' ')}" data-tag="${ds}" aria-label="${n}. ${MON[d.getMonth()]}${z.length?', '+z.length+' Vorstellung(en)':''}">${n}<span class="dots">${dots}${extra}</span></button>`;
+  }
+  $('kal').innerHTML=h;
+  $('stand').textContent=plan.stand?`Spielplan Stand ${vonIso(plan.stand).toLocaleDateString('de-DE')}, vollständig bis ${vonIso(plan.vollstaendigBis).toLocaleDateString('de-DE')}. Danach: Vorschlag nach Wochentag (gestrichelt).`:'Kein Spielplan geladen: Zeiten sind Vorschläge nach Wochentag.';
+}
+
+function renderTag(){
+  const d=vonIso(tagGew),{z,vs}=zeitenFuer(tagGew);
+  const eigene=entwurf.sel.filter(s=>s.d===tagGew&&!z.includes(s.t)).map(s=>s.t);
+  const alle=[...z,...eigene];
+  let h=`<div class="tagkopf"><h2>${WTL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}</h2></div>`;
+  h+=alle.length?`<div class="zeiten">${alle.map(t=>`<button class="zeit${istGew(tagGew,t)?' an':''}${vs&&z.includes(t)?' vs':''}" data-zeit="${t}" aria-pressed="${istGew(tagGew,t)}">${t}</button>`).join('')}</div>`
+    :`<p class="leerstate">Keine Vorstellung laut Spielplan.</p>`;
+  if(vs&&z.length)h+=`<p class="hinweis">Noch kein Spielplan für diesen Tag: übliche Zeiten für ${WTL[d.getDay()]}. Bitte prüfen.</p>`;
+  h+=`<div class="extra" style="margin-top:10px"><input type="time" id="eigeneZeit" aria-label="Andere Uhrzeit" step="300"><button id="eigeneAdd">+ Andere Uhrzeit</button></div>`;
+  $('tagKarte').innerHTML=h;
+}
+
+function renderAuswahl(){
+  sortSel();
+  if(!entwurf.sel.length){$('auswahl').innerHTML='<p class="leerstate">Tippe oben auf einen Tag und dann auf eine Uhrzeit.</p>';return}
+  $('auswahl').innerHTML=entwurf.sel.map((s,i)=>{const d=vonIso(s.d);return`<div class="row">
+    <div class="fill"><div class="gross">${WT[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}. · ${s.t}</div>
+    ${E.instr.length>1?`<div class="seg" role="group" aria-label="Instrument">${E.instr.map(x=>`<button data-instr="${i}" data-k="${esc(x.kurz)}" aria-pressed="${instrVon(s).kurz===x.kurz}" class="${instrVon(s).kurz===x.kurz?'an':''}">${esc(x.kurz)}</button>`).join('')}</div>`:''}
+    ${darfFrueh(s)?`<label class="switch"><input type="checkbox" data-frueh="${i}" ${s.frueh?'checked':''}>${esc(E.fName)} (−${Number(E.fMin)||0} min)${s.frueh?` · ab ${minus(s.t,Number(E.fMin)||0)}`:''}</label>`:''}</div>
+    <button class="x" data-weg="${i}" aria-label="Entfernen">×</button></div>`}).join('');
+}
+
+function renderEmpf(){
+  const a=empfAuswahl();
+  const ch=chefs().map(c=>`<label class="chk"><input type="checkbox" data-chef="${esc(c.kurz)}" ${c.an?'checked':''}><span><strong>${esc(c.name||'Vorgesetzte/r '+c.kurz)}</strong> <span class="klein">${esc(c.kurz)} · An · ${esc(c.email||'keine Adresse eingetragen')}</span></span></label>`).join('');
+  $('empfaenger').innerHTML=ch+(E.empf.length?E.empf.map((e,i)=>`<label class="chk"><input type="checkbox" data-empf="${i}" ${a[i]?'checked':''}><span><strong>${esc(e.name)}</strong> <span class="klein">${e.feld==='cc'?'CC':'An'} · ${esc(e.email)}</span></span></label>`).join(''):'');
+  if(!$('empfaenger').innerHTML)$('empfaenger').innerHTML='<p class="leerstate">Noch keine Empfänger. Trage sie in den Einstellungen ein.</p>';
+}
+
+const fuell=(t,o)=>t.replace(/\{(\w+)\}/g,(m,k)=>k in o?o[k]:m);
+function mailDaten(){
+  const a=empfAuswahl(),gew=[...chefs().filter(c=>c.an&&c.email),...E.empf.filter((e,i)=>a[i])];
+  const an=gew.filter(e=>e.feld!=='cc'),cc=gew.filter(e=>e.feld==='cc');
+  const anrede=gew.length===1?(gew[0].name.trim().split(/\s+/)[0]||'zusammen'):'zusammen';
+  const instrs=[...new Set(entwurf.sel.map(s=>instrName(s)))];
+  const einheitlich=instrs.length===1&&instrs[0];
+  const termine=entwurf.sel.map(s=>{const d=vonIso(s.d);
+    const zus=istFrueh(s)?fuell(E.zusatz,{name:E.fName,beginn:minus(s.t,Number(E.fMin)||0)}):'';
+    return fuell(E.zeile,{wochentag:WTL[d.getDay()],datum:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}),uhrzeit:s.t,zusatz:zus,instrument:einheitlich?'':instrName(s)+': '})}).join('\n');
+  const daten=entwurf.sel.map(s=>{const d=vonIso(s.d);return`${d.getDate()}.${d.getMonth()+1}. ${s.t}`}).join(', ');
+  const o={anrede,termine,absender:E.absender,daten,fuer:einheitlich?' für '+instrs[0]:'',folgende:entwurf.sel.length===1?'folgenden Termin':'folgende Termine',instrumente:instrs.join(', ')};
+  return{an,cc,betreff:fuell(E.betreff,o),text:fuell(E.text,o)};
+}
+function renderMail(){
+  const m=mailDaten();
+  if(!textManuell){$('betreff').value=m.betreff;$('text').value=m.text}
+  updateMailLink();
+  $('textHinweis').textContent=textManuell?'Du hast den Text geändert. Neue Auswahl überschreibt ihn erst nach „Neu erzeugen“.':'Text wird automatisch erzeugt. Du kannst ihn vor dem Senden noch ändern.';
+}
+function updateMailLink(){
+  const m=mailDaten(),q=[];
+  if(m.cc.length)q.push('cc='+encodeURIComponent(m.cc.map(e=>e.email).join(',')));
+  q.push('subject='+encodeURIComponent($('betreff').value));
+  q.push('body='+encodeURIComponent($('text').value.replace(/\r?\n/g,'\r\n')));
+  $('mailBtn').href='mailto:'+m.an.map(e=>encodeURIComponent(e.email).replace(/%40/g,'@')).join(',')+'?'+q.join('&');
+}
+
+const gcal=s=>{const[y,m,d]=s.d.split('-'),f=x=>x.replace(':','')+'00';
+  const vor=istFrueh(s)?(Number(E.fMin)||0):(Number(E.kVor)||0);
+  const sd=new Date(+y,+m-1,+d,...s.t.split(':').map(Number));sd.setMinutes(sd.getMinutes()-vor);
+  const ed=new Date(+y,+m-1,+d,...s.t.split(':').map(Number));ed.setMinutes(ed.getMinutes()+(Number(E.kDauer)||0));
+  const st=x=>`${iso(x).replace(/-/g,'')}T${String(x.getHours()).padStart(2,'0')}${String(x.getMinutes()).padStart(2,'0')}00`;
+  const p=new URLSearchParams({action:'TEMPLATE',text:[E.kTitel,instrVon(s).kurz].filter(Boolean).join(' ')+(istFrueh(s)?` (${E.fName})`:''),dates:`${st(sd)}/${st(ed)}`,ctz:'Europe/Berlin',details:`${instrName(s)} · Show ${s.t} Uhr`+(istFrueh(s)?`, Dienstbeginn ${minus(s.t,vor)} Uhr`:'')});
+  if(E.kOrt)p.set('location',E.kOrt);
+  return'https://calendar.google.com/calendar/render?'+p.toString()};
+function renderKalLinks(){
+  $('kalLinks').innerHTML=entwurf.sel.length?entwurf.sel.map(s=>{const d=vonIso(s.d),vor=istFrueh(s)?(Number(E.fMin)||0):(Number(E.kVor)||0);
+    return`<div class="row"><div class="fill"><div class="gross">${WT[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.</div><div class="klein">${esc(instrVon(s).kurz)} · ${minus(s.t,vor)} Uhr Beginn · Show ${s.t}</div></div><a class="btn" href="${esc(gcal(s))}" target="_blank" rel="noopener">In Google Kalender</a></div>`}).join('')
+    +'<p class="hinweis">Öffnet Google Kalender mit dem fertigen Termin. Dort nur noch speichern.</p>'
+    :'<p class="leerstate">Erscheint, sobald du Termine ausgewählt hast.</p>';
+}
+
+function alles(){renderKal();renderTag();renderAuswahl();renderEmpf();renderMail();renderKalLinks();sichereEntwurf()}
+let tt;const toast=t=>{$('toast').textContent=t;$('toast').classList.add('zeig');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('zeig'),1800)};
+const kopiere=async t=>{try{await navigator.clipboard.writeText(t);toast('Kopiert')}catch(e){toast('Kopieren nicht möglich')}};
+
+$('kal').addEventListener('click',e=>{const b=e.target.closest('[data-tag]');if(!b)return;tagGew=b.dataset.tag;renderKal();renderTag()});
+$('vor').onclick=()=>{ansicht=new Date(ansicht.getFullYear(),ansicht.getMonth()-1,1);renderKal()};
+$('nach').onclick=()=>{ansicht=new Date(ansicht.getFullYear(),ansicht.getMonth()+1,1);renderKal()};
+$('tagKarte').addEventListener('click',e=>{
+  const z=e.target.closest('[data-zeit]');
+  if(z){const t=z.dataset.zeit,i=entwurf.sel.findIndex(s=>s.d===tagGew&&s.t===t);
+    if(i>=0)entwurf.sel.splice(i,1);else entwurf.sel.push({d:tagGew,t,frueh:false,instr:neuesInstr()});textManuell=false;alles();return}
+  if(e.target.id==='eigeneAdd'){const t=$('eigeneZeit').value;if(!t){toast('Bitte erst eine Uhrzeit wählen');return}
+    if(!istGew(tagGew,t))entwurf.sel.push({d:tagGew,t,frueh:false,instr:neuesInstr()});textManuell=false;alles()}
+});
+$('auswahl').addEventListener('change',e=>{const i=e.target.dataset.frueh;if(i==null)return;entwurf.sel[i].frueh=e.target.checked;textManuell=false;alles()});
+$('auswahl').addEventListener('click',e=>{const ib=e.target.closest('[data-instr]');if(ib){entwurf.sel[+ib.dataset.instr].instr=ib.dataset.k;textManuell=false;alles();return}
+  const b=e.target.closest('[data-weg]');if(!b)return;entwurf.sel.splice(+b.dataset.weg,1);textManuell=false;alles()});
+$('empfaenger').addEventListener('change',e=>{const ck=e.target.dataset.chef;if(ck!=null){entwurf.chef[ck]=e.target.checked;textManuell=false;alles();return}
+  const i=e.target.dataset.empf;if(i==null)return;empfAuswahl()[i]=e.target.checked;textManuell=false;alles()});
+$('betreff').addEventListener('input',()=>{textManuell=true;updateMailLink();$('textHinweis').textContent='Du hast den Text geändert.'});
+$('text').addEventListener('input',()=>{textManuell=true;updateMailLink();$('textHinweis').textContent='Du hast den Text geändert.'});
+$('mailBtn').addEventListener('click',e=>{if(!entwurf.sel.length){e.preventDefault();toast('Bitte erst Termine auswählen');return}
+  if(!mailDaten().an.length){e.preventDefault();toast('Bitte mindestens einen Empfänger mit „An“ wählen')}});
+$('kopText').onclick=()=>kopiere($('betreff').value+'\n\n'+$('text').value);
+$('kopAdr').onclick=()=>{const m=mailDaten();kopiere(['An: '+m.an.map(e=>e.email).join(', '),m.cc.length?'CC: '+m.cc.map(e=>e.email).join(', '):''].filter(Boolean).join('\n'))};
+if(window.self!==window.top)$('sandboxHinweis').hidden=false;
+
+/* Einstellungen */
+const FELDER={eAbs:'absender',eBetr:'betreff',eText:'text',eZeile:'zeile',eZus:'zusatz',eFName:'fName',eFMin:'fMin',eKTitel:'kTitel',eKOrt:'kOrt',eKVor:'kVor',eKDauer:'kDauer'};
+function renderEinst(){
+  for(const[id,k]of Object.entries(FELDER))$(id).value=E[k];
+  $('instListe').innerHTML=E.instr.map((x,i)=>`<div class="inst">
+    <input data-ii="${i}" data-k="kurz" value="${esc(x.kurz)}" placeholder="K2" aria-label="Kürzel">
+    <input data-ii="${i}" data-k="lang" value="${esc(x.lang)}" placeholder="Name für Mail" aria-label="Name">
+    <button class="x" data-idel="${i}" aria-label="Entfernen">×</button>
+    <span class="klein" style="grid-column:1/-1">Vorgesetzte/r für ${esc(x.kurz||'dieses Instrument')}</span>
+    <input style="grid-column:1/-1" data-ii="${i}" data-k="chefName" value="${esc(x.chefName||'')}" placeholder="Vorgesetzte/r: Name" aria-label="Vorgesetzte/r Name">
+    <input style="grid-column:1/-1" data-ii="${i}" data-k="chefEmail" type="email" autocapitalize="off" value="${esc(x.chefEmail||'')}" placeholder="Vorgesetzte/r: Mailadresse" aria-label="Vorgesetzte/r Mail">
+    <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-ii="${i}" data-k="frueh" ${darfFrueh({instr:x.kurz})?'checked':''}>Mit „${esc(E.fName)}“-Schalter</label></div>`).join('');
+  $('empfListe').innerHTML=E.empf.map((e,i)=>`<div class="empf">
+    <input class="voll" data-i="${i}" data-k="name" value="${esc(e.name)}" placeholder="Name" aria-label="Name">
+    <input class="voll" data-i="${i}" data-k="email" type="email" value="${esc(e.email)}" placeholder="name@beispiel.de" aria-label="Mailadresse" autocapitalize="off">
+    <select data-i="${i}" data-k="feld" aria-label="Feld"><option value="an"${e.feld!=='cc'?' selected':''}>An</option><option value="cc"${e.feld==='cc'?' selected':''}>CC</option></select>
+    <button data-del="${i}">Entfernen</button>
+    <label class="chk voll"><input type="checkbox" data-i="${i}" data-k="vor" ${e.vor?'checked':''}>Vorausgewählt</label></div>`).join('');
+}
+const sichereEinst=()=>{speichere('sp_einst',E);entwurf.empf=null};
+for(const[id,k]of Object.entries(FELDER))$(id).addEventListener('input',e=>{E[k]=e.target.type==='number'?Number(e.target.value):e.target.value;sichereEinst()});
+$('empfListe').addEventListener('input',e=>{const{i,k}=e.target.dataset;if(i==null)return;E.empf[i][k]=e.target.type==='checkbox'?e.target.checked:e.target.value;sichereEinst()});
+$('empfListe').addEventListener('change',e=>{const{i,k}=e.target.dataset;if(i==null)return;E.empf[i][k]=e.target.type==='checkbox'?e.target.checked:e.target.value;sichereEinst()});
+$('empfListe').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;E.empf.splice(+b.dataset.del,1);sichereEinst();renderEinst()});
+$('instListe').addEventListener('input',e=>{const{ii,k}=e.target.dataset;if(ii==null)return;E.instr[ii][k]=e.target.type==='checkbox'?e.target.checked:e.target.value;sichereEinst()});
+$('instListe').addEventListener('change',e=>{const{ii,k}=e.target.dataset;if(ii==null||e.target.type!=='checkbox')return;E.instr[ii][k]=e.target.checked;sichereEinst()});
+$('instListe').addEventListener('click',e=>{const b=e.target.closest('[data-idel]');if(!b)return;E.instr.splice(+b.dataset.idel,1);sichereEinst();renderEinst()});
+$('instNeu').onclick=()=>{E.instr.push({kurz:'',lang:'',frueh:false});sichereEinst();renderEinst()};
+$('vorlageReset').onclick=()=>{for(const k of['betreff','text','zeile','zusatz','fName','fMin'])E[k]=STD[k];sichereEinst();renderEinst();toast('Vorlage zurückgesetzt')};
+$('empfNeu').onclick=()=>{E.empf.push({name:'',email:'',feld:'cc',vor:false});sichereEinst();renderEinst()};
+$('exp').onclick=()=>kopiere(JSON.stringify(E));
+$('impBtn').onclick=()=>{try{const v=JSON.parse($('imp').value);if(!v||!Array.isArray(v.empf))throw 0;E=Object.assign({},STD,v);if(!Array.isArray(E.instr)||!E.instr.length)E.instr=STD.instr.map(x=>({...x}));sichereEinst();renderEinst();$('imp').value='';toast('Einstellungen geladen')}catch(e){toast('Das sieht nicht nach gesicherten Einstellungen aus')}};
+$('btnEinst').onclick=()=>{renderEinst();$('einst').classList.add('offen');$('einst').scrollTop=0};
+$('btnFertig').onclick=()=>{$('einst').classList.remove('offen');textManuell=false;alles()};
+
+/* Start */
+alles();
+fetch('spielplan.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+  plan={vorstellungen:j.vorstellungen||{},vollstaendigBis:String(j.vollstaendigBis||''),stand:String(j.stand||'')};
+  if(!plan.vorstellungen[tagGew]){const n=Object.keys(plan.vorstellungen).sort().find(k=>k>=tagGew);if(n)tagGew=n}
+  alles();
+}).catch(()=>alles());
+}
+</script>
+</body>
+</html>
