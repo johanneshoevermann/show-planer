@@ -163,7 +163,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
       <label class="f" for="eText">Text</label><textarea id="eText"></textarea>
       <label class="f" for="eZeile">Zeile pro Termin (für {termine})</label><input id="eZeile">
       <label class="f" for="eZus">Zusatz bei frühem Dienstbeginn (für {zusatz})</label><input id="eZus">
-      <p class="hinweis">Platzhalter im Text: {folgende} („folgenden Termin“ bzw. „folgende Termine“) {termine} {absender} {fuer} („ für“ + Instrument, wenn alle Termine dasselbe Instrument haben) {anrede} (Vorname bei einem Empfänger, sonst „zusammen“) {daten} · in der Zeile: {instrument} (nur bei gemischten Instrumenten) {wochentag} {datum} {uhrzeit} {zusatz} · im Zusatz: {name} {beginn}</p>
+      <p class="hinweis">Platzhalter im Text: {folgende} („folgenden Termin“ bzw. „folgende Termine“) {termine} {absender} {fuer} („ für“ + Instrument, wenn alle Termine dasselbe Instrument haben) {anrede} (Vorname bei einem Empfänger, sonst „zusammen“) {instrumente} {daten} · in der Zeile: {instrument} (nur bei gemischten Instrumenten) {wochentag} {datum} {uhrzeit} {zusatz} · im Zusatz: {name} {beginn}</p>
       <button id="vorlageReset" style="margin-top:10px">Vorlage zurücksetzen</button>
     </section>
     <section class="card">
@@ -202,7 +202,7 @@ const STD={
     {name:'Empfänger 3',email:'empfaenger3@example.com',feld:'an',vor:false}],
   instr:[{kurz:'K2',lang:'',frueh:true,chefName:'Empfänger A',chefEmail:'empfaenger-a@example.com'},{kurz:'K3',lang:'',frueh:false,chefName:'Empfänger B',chefEmail:'empfaenger-b@example.com'}],
   absender:'Dein Name',
-  betreff:'Zusage {daten}',
+  betreff:'{instrumente} – {daten}',
   text:'Hallo {anrede},\n\nhiermit bestätige ich {folgende}{fuer}:\n{termine}\n\nLiebe Grüße\n{absender}',
   zeile:'– {instrument}{wochentag}, {datum}, Show um {uhrzeit} Uhr{zusatz}',
   zusatz:' (inkl. {name} um {beginn} Uhr)',
