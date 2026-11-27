@@ -163,7 +163,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
       <label class="f" for="eText">Text</label><textarea id="eText"></textarea>
       <label class="f" for="eZeile">Zeile pro Termin (für {termine})</label><input id="eZeile">
       <label class="f" for="eZus">Zusatz bei frühem Dienstbeginn (für {zusatz})</label><input id="eZus">
-      <p class="hinweis">Platzhalter im Text: {folgende} („folgenden Termin“ bzw. „folgende Termine“) {termine} {absender} {fuer} („ für“ + Instrument, wenn alle Termine dasselbe Instrument haben) {anrede} (Vorname bei einem Empfänger, sonst „zusammen“) {instrumente} {daten} · in der Zeile: {instrument} (nur bei gemischten Instrumenten) {wochentag} {datum} {uhrzeit} {zusatz} · im Zusatz: {name} {beginn}</p>
+      <p class="hinweis">Platzhalter im Text: {folgende} („folgenden Termin“ bzw. „folgende Termine“) {termine} {absender} {fuer} („ für“ + Instrument, wenn alle Termine dasselbe Instrument haben) {anrede} (Vorname bei einem Empfänger, sonst „zusammen“) {instrumente} (mit „+ Einsingen“, falls gewählt) {daten} · in der Zeile: {instrument} (nur bei gemischten Instrumenten) {wochentag} {datum} {uhrzeit} {zusatz} · im Zusatz: {name} {beginn}</p>
       <button id="vorlageReset" style="margin-top:10px">Vorlage zurücksetzen</button>
     </section>
     <section class="card">
@@ -303,7 +303,7 @@ function mailDaten(){
     const zus=istFrueh(s)?fuell(E.zusatz,{name:E.fName,beginn:minus(s.t,Number(E.fMin)||0)}):'';
     return fuell(E.zeile,{wochentag:WTL[d.getDay()],datum:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}),uhrzeit:s.t,zusatz:zus,instrument:einheitlich?'':instrName(s)+': '})}).join('\n');
   const daten=entwurf.sel.map(s=>{const d=vonIso(s.d);return`${d.getDate()}.${d.getMonth()+1}. ${s.t}`}).join(', ');
-  const o={anrede,termine,absender:E.absender,daten,fuer:einheitlich?' für '+instrs[0]:'',folgende:entwurf.sel.length===1?'folgenden Termin':'folgende Termine',instrumente:instrs.join(', ')};
+  const o={anrede,termine,absender:E.absender,daten,fuer:einheitlich?' für '+instrs[0]:'',folgende:entwurf.sel.length===1?'folgenden Termin':'folgende Termine',instrumente:instrs.map(n=>n+(entwurf.sel.some(s=>instrName(s)===n&&istFrueh(s))?' + '+E.fName:'')).join(', ')};
   return{an,cc,betreff:fuell(E.betreff,o),text:fuell(E.text,o)};
 }
 function renderMail(){
